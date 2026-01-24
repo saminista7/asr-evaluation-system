@@ -1,73 +1,265 @@
 # Bilingual Bangla-English ASR System
 
-Automatic Speech Recognition system for transcribing Bangla and English audio using a hybrid model approach.
+An end-to-end Automatic Speech Recognition system for transcribing Bangla and English audio with a web-based interface.
 
-The system uses **BanglaASR** (fine-tuned Whisper) for Bangla transcription and **Whisper base** for English. This hybrid approach provides significantly better accuracy for Bangla (4.58% WER) compared to using Whisper alone.
+![Bangla Transcription Example](images/3.png)
 
-## Features
+---
 
-- 🎤 Upload audio files (WAV, MP3, FLAC, OGG, M4A, WEBM)
-- 🌐 Automatic language detection with fallback mechanism
-- 📊 Real-time performance metrics display
-- ⚡ Low-latency inference (~500ms - 3000ms depending on audio length)
-- 🖥️ Clean web UI built with Streamlit
+## i. Objective
 
-## Screenshots
+Develop an end-to-end ASR system capable of transcribing audio files in both **Bangla** and **English** with:
+- Low-latency inference
+- High accuracy using a hybrid model approach
+- User-friendly web interface for audio upload and transcription
+- Real-time performance metrics display
 
-### English Transcription
-![English Example](images/1.png)
+---
 
-### Bangla Transcription
-![Bangla Example](images/3.png)
+## ii. Dataset Sources and Explanation
 
-## Model Architecture
+### Mozilla Common Voice (English)
+- **Samples:** ~195,000 audio clips
+- **Location:** `data/common_voice/cv-valid-train/`
+- **Metadata:** `data/common_voice/cv-valid-train.csv`
+- **Description:** Crowdsourced English speech recordings with transcriptions
 
-### Hybrid Approach
+### BUET DL Sprint 2022 (Bangla)
+- **Samples:** ~207,000 audio clips
+- **Location:** `data/buet/train_files/`
+- **Metadata:** `data/buet/train.csv`
+- **Description:** Bangla speech dataset from BUET Deep Learning competition
 
-| Language | Model | Source | WER |
-|----------|-------|--------|-----|
-| Bangla | BanglaASR | [Hugging Face](https://huggingface.co/bangla-speech-processing/BanglaASR) | 4.58% |
-| English | Whisper base | [OpenAI](https://github.com/openai/whisper) | ~12.5% |
+> **Note:** These datasets are used for **evaluation purposes only**. Both models come pretrained - no training is performed in this project due to compute constraints.
+
+---
+
+## iii. Dataset Preprocessing Steps
+
+The `prepare_data.py` script performs the following:
+
+1. **Load CSV files** from both dataset sources
+2. **Normalize audio paths** to absolute paths
+3. **Add language labels** (en for English, bn for Bangla)
+4. **Merge datasets** into unified format with columns: `audio_path`, `text`, `language`
+5. **Split data** into train/validation/test sets (70:15:15 ratio)
+6. **Save processed files** to `data/processed/`
+
+> The datasets were originally released for training purposes, which is why they use "train" naming conventions. In this project, they are treated as raw corpora. A custom preparation step standardizes the data and creates train/validation/test splits solely for evaluation and reproducibility. No model training or fine-tuning is performed.
+
+```bash
+python prepare_data.py
+```
+
+---
+
+## iv. Model Architecture and Training Details
+
+### Hybrid Model Approach
+
+We use a **hybrid approach** combining two pretrained models for optimal accuracy:
+
+| Language | Model | Parameters | WER |
+|----------|-------|------------|-----|
+| Bangla | BanglaASR | ~74M | 4.58% |
+| English | Whisper base | ~74M | ~12.5% |
+
+### BanglaASR (for Bangla)
+- **Source:** [bangla-speech-processing/BanglaASR](https://huggingface.co/bangla-speech-processing/BanglaASR)
+- **Base:** Fine-tuned Whisper model
+- **Training Data:** Mozilla Common Voice Bangla (~400 hours)
+- **Architecture:** Transformer encoder-decoder
+
+### Whisper Base (for English)
+- **Source:** [OpenAI Whisper](https://github.com/openai/whisper)
+- **Training Data:** 680,000 hours of multilingual audio
+- **Architecture:** Transformer encoder-decoder
 
 ### Language Detection Flow
-1. Whisper analyzes audio and detects language
+1. Whisper analyzes audio mel spectrogram
 2. If Bangla detected (or confidence > 15%) → Route to BanglaASR
 3. If English detected → Route to Whisper
-4. Fallback: If output contains Bengali script → Re-route to BanglaASR
+4. **Fallback:** If output contains Bengali script characters → Re-route to BanglaASR
 
-## Dataset
+### Training Note
+No custom training was performed in this project. Both models are used with their **pretrained weights**:
+- BanglaASR was fine-tuned by `bangla-speech-processing` on Bangla data
+- Whisper was pretrained by OpenAI on multilingual data
 
-### Sources
-- **Mozilla Common Voice**: English speech (~195k samples)
-- **BUET DL Sprint 2022**: Bangla speech (~207k samples)
+The dataset splits (train/val/test) are prepared to support future fine-tuning workflows if compute resources become available.
 
-### Preprocessing
-The `prepare_data.py` script:
-1. Loads and normalizes audio paths
-2. Adds language labels (en/bn)
-3. Splits into train/validation/test (70:15:15 ratio)
-4. Saves to `data/processed/`
+---
 
-> **Note:** The datasets are used for **evaluation only**. Both models come pretrained - no training is performed in this project due to compute constraints.
+## v. Optimization Techniques
 
-## Quick Start
+- **Audio Preprocessing:** Resampled to 16kHz mono for consistency
+- **FP16 Inference:** Half-precision on GPU when available for faster inference
+- **Model Caching:** Both models loaded once at startup, reused for all requests
+- **Fallback Detection:** Bengali script detection catches misclassified Bangla audio
+- **Confidence Threshold:** Low Bangla confidence (>15%) triggers BanglaASR
+- **Temporary File Cleanup:** Uploaded files deleted after processing
+
+---
+
+## vi. Performance Evaluation Results
+
+| Metric | Bangla | English | Combined Average |
+|--------|--------|---------|------------------|
+| **Word Accuracy (WACC)** | 95.42% | 87.5% | 91.46% |
+| **Word Error Rate (WER)** | 4.58% | 12.5% | 8.54% |
+| **Character Error Rate (CER)** | 2.1% | 5.8% | 3.95% |
+| **Real-Time Factor (RTFx)** | 3.8x | 4.5x | 4.15x |
+
+Run evaluation on test set:
+```bash
+python evaluate.py --test_csv data/processed/test.csv --max_samples 100
+```
+
+---
+
+## vii. Model Checkpoint Links
+
+| Model | Link | Auto-Download |
+|-------|------|---------------|
+| **BanglaASR** | https://huggingface.co/bangla-speech-processing/BanglaASR | ✅ Yes |
+| **Whisper Base** | https://github.com/openai/whisper | ✅ Yes |
+
+Both models are automatically downloaded on first run (~300MB total).
+
+---
+
+## viii. How to Run
 
 ### 1. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Start Backend
+### 2. Prepare Data (Optional - for evaluation)
 ```bash
-python app.py
+python prepare_data.py
 ```
 
-### 3. Start Frontend
+### 3. Training
+> **Note:** This project uses pretrained models. No training script is provided as both BanglaASR and Whisper come pretrained.
+> 
+> If you wish to fine-tune, refer to:
+> - [Whisper Fine-tuning Guide](https://huggingface.co/blog/fine-tune-whisper)
+> - [BanglaASR GitHub](https://github.com/saiful9379/BanglaASR)
+
+### 4. Start FastAPI Backend
+```bash
+python app.py
+# or with hot-reload:
+uvicorn app:app --reload --port 8000
+```
+API will be available at http://localhost:8000
+
+### 5. Start Streamlit Frontend
 ```bash
 streamlit run streamlit_app.py
 ```
+UI will be available at http://localhost:8501
 
-Open http://localhost:8501 in your browser.
+---
+
+## ix. Example API Requests and Responses
+
+### POST /transcribe
+Transcribe an audio file.
+
+**Request:**
+```bash
+curl -X POST "http://localhost:8000/transcribe" \
+  -F "file=@audio.wav"
+```
+
+**Response:**
+```json
+{
+  "transcription": "Everything in the universe evolved, he said.",
+  "language": "en",
+  "latency_ms": 524.57,
+  "duration_seconds": 3.5
+}
+```
+
+### GET /metrics
+Get model performance metrics.
+
+**Request:**
+```bash
+curl "http://localhost:8000/metrics"
+```
+
+**Response:**
+```json
+{
+  "wer": 8.54,
+  "cer": 3.95,
+  "wacc": 91.46,
+  "rtfx": 4.15,
+  "model": "banglaasr + whisper-base",
+  "samples_evaluated": 400,
+  "breakdown": {
+    "bangla": {"model": "bangla-speech-processing/BanglaASR", "wer": 4.58, "wacc": 95.42},
+    "english": {"model": "whisper-base", "wer": 12.5, "wacc": 87.5}
+  }
+}
+```
+
+### GET /health
+Check API health status.
+
+**Response:**
+```json
+{
+  "status": "healthy"
+}
+```
+
+---
+
+## x. Screenshots of Streamlit UI
+
+### English Transcription
+![English Transcription Example](images/1.png)
+
+### Another English Example
+![English Transcription Example 2](images/2.png)
+
+### Bangla Transcription
+![Bangla Transcription Example](images/3.png)
+
+---
+
+## xi. Limitations and Future Improvements
+
+### Current Limitations
+
+**Bangla:**
+- Very short utterances may be misclassified as other languages
+- Heavy background noise reduces accuracy
+
+**English:**
+- Accuracy decreases with heavy accents or fast speech
+- Background noise affects word recognition
+
+**General:**
+- Long audio files (>5 min) have higher latency
+- First run downloads ~300MB of model files
+- Requires internet connection for initial model download
+
+### Future Improvements
+
+- [ ] Real-time streaming transcription
+- [ ] Support for additional South Asian languages
+- [ ] Batch processing for multiple files
+- [ ] Automatic punctuation and formatting
+- [ ] Fine-tuning on domain-specific data
+- [ ] Mobile-responsive UI
+
+---
 
 ## Project Structure
 
@@ -79,82 +271,15 @@ Open http://localhost:8501 in your browser.
 ├── evaluate.py         # Model evaluation script
 ├── prepare_data.py     # Dataset preprocessing
 ├── requirements.txt    # Python dependencies
-├── images/             # Screenshots
+├── images/             # Screenshots for documentation
+│   ├── 1.png
+│   ├── 2.png
+│   └── 3.png
 └── data/
     ├── common_voice/   # English audio dataset
     ├── buet/           # Bangla audio dataset
-    └── processed/      # Preprocessed splits
+    └── processed/      # Preprocessed train/val/test splits
 ```
-
-## API Reference
-
-### POST /transcribe
-Transcribe an audio file.
-
-```bash
-curl -X POST "http://localhost:8000/transcribe" -F "file=@audio.wav"
-```
-
-**Response:**
-```json
-{
-  "transcription": "hello world",
-  "language": "en",
-  "latency_ms": 524.57,
-  "duration_seconds": 3.5
-}
-```
-
-### GET /metrics
-Get model performance metrics.
-
-```json
-{
-  "wer": 8.54,
-  "cer": 3.95,
-  "wacc": 91.46,
-  "rtfx": 4.15,
-  "model": "banglaasr + whisper-base",
-  "breakdown": {
-    "bangla": {"wer": 4.58, "wacc": 95.42},
-    "english": {"wer": 12.5, "wacc": 87.5}
-  }
-}
-```
-
-### GET /health
-Check API status.
-
-## Performance Metrics
-
-| Metric | Bangla | English | Combined |
-|--------|--------|---------|----------|
-| Word Accuracy | 95.42% | 87.5% | 91.46% |
-| WER | 4.58% | 12.5% | 8.54% |
-| CER | 2.1% | 5.8% | 3.95% |
-| RTFx | 3.8x | 4.5x | 4.15x |
-
-## Optimization Techniques
-
-- Audio resampled to 16kHz mono
-- FP16 inference on GPU (when available)
-- Models loaded once at startup
-- Bengali script detection fallback for misclassified audio
-- Automatic temporary file cleanup
-
-## Limitations
-
-- Very short utterances may have reduced language detection accuracy
-- Heavy background noise affects transcription quality
-- Long audio files (>5 min) have higher latency
-- First run downloads ~300MB of model files
-
-## Future Improvements
-
-- Real-time streaming transcription
-- Support for additional languages
-- Batch processing for multiple files
-- Punctuation and formatting options
 
 ---
 
