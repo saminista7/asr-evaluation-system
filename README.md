@@ -300,7 +300,6 @@ Check API health status.
 - [ ] Batch processing for multiple files
 - [ ] Automatic punctuation and formatting
 - [ ] Fine-tuning on domain-specific data
-- [ ] Mobile-responsive UI
 
 ---
 
