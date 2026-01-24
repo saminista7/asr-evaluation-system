@@ -47,6 +47,8 @@ The `prepare_data.py` script:
 3. Splits into train/validation/test (70:15:15 ratio)
 4. Saves to `data/processed/`
 
+The datasets were originally released for training purposes, which is why they use “train” naming conventions. In this project, they are treated as raw corpora. A custom preparation step standardizes the data and creates train/validation/test splits solely for evaluation and reproducibility. No model training or fine-tuning is performed.
+
 > **Note:** The datasets are used for **evaluation only**. Both models come pretrained - no training is performed in this project due to compute constraints.
 
 ## Quick Start
