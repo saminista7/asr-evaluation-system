@@ -163,6 +163,48 @@ UI will be available at http://localhost:8501
 
 ---
 
+## Docker & MLflow
+
+### Running with Docker Compose
+
+Start all services (backend, frontend, mlflow):
+```bash
+docker-compose up --build
+```
+
+Services will be available at:
+- **Backend API:** http://localhost:8000
+- **Frontend UI:** http://localhost:8501
+- **MLflow UI:** http://localhost:5000
+
+Stop all services:
+```bash
+docker-compose down
+```
+
+### MLflow Experiment Tracking
+
+Run evaluation with MLflow logging enabled:
+```bash
+python evaluate.py --max_samples 50 --mlflow
+```
+
+With custom MLflow server:
+```bash
+python evaluate.py --max_samples 50 --mlflow --mlflow_uri http://localhost:5000
+```
+
+What gets logged to MLflow:
+- **Parameters:** model name, samples evaluated
+- **Metrics:** wer, cer, wacc, rtfx
+- **Artifacts:** model info json
+- **Model Registry:** auto-registers models with wacc >= 80%
+
+View experiments at http://localhost:5000 after running evaluation.
+
+---
+
+
 ## ix. Example API Requests and Responses
 
 ### POST /transcribe
@@ -262,20 +304,22 @@ Check API health status.
 
 ```
 .
-├── app.py              # FastAPI backend with hybrid model inference
-├── streamlit_app.py    # Streamlit web frontend
-├── inference.py        # Standalone CLI inference script
-├── evaluate.py         # Model evaluation script
-├── prepare_data.py     # Dataset preprocessing
-├── requirements.txt    # Python dependencies
-├── images/             # Screenshots for documentation
-│   ├── 1.png
-│   ├── 2.png
-│   └── 3.png
+├── app.py               # FastAPI backend with hybrid model inference
+├── streamlit_app.py     # Streamlit web frontend
+├── inference.py         # Standalone CLI inference script
+├── evaluate.py          # Model evaluation with MLflow logging
+├── prepare_data.py      # Dataset preprocessing
+├── requirements.txt     # Python dependencies
+├── Dockerfile.backend   # Docker image for backend
+├── Dockerfile.frontend  # Docker image for frontend
+├── docker-compose.yml   # Multi-container orchestration
+├── images/              # Screenshots for documentation
+├── mlruns/              # MLflow experiment data (auto-created)
+├── mlartifacts/         # MLflow artifacts (auto-created)
 └── data/
-    ├── common_voice/   # English audio dataset
-    ├── buet/           # Bangla audio dataset
-    └── processed/      # Preprocessed train/val/test splits
+    ├── common_voice/    # English audio dataset
+    ├── buet/            # Bangla audio dataset
+    └── processed/       # Preprocessed train/val/test splits
 ```
 
 ---

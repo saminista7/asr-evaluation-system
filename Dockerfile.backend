@@ -1,0 +1,29 @@
+# backend dockerfile for fastapi asr service
+# uses python 3.10 slim with ffmpeg for audio processing
+
+FROM python:3.10-slim
+
+# install system dependencies
+RUN apt-get update && apt-get install -y \
+    ffmpeg \
+    libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# set working directory
+WORKDIR /app
+
+# copy requirements first for layer caching
+COPY requirements.txt .
+
+# install python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# copy application code
+COPY app.py .
+COPY inference.py .
+
+# expose port
+EXPOSE 8000
+
+# run the backend
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,5 +1,6 @@
 # evaluation script for asr model
 # calculates wer, cer, rtfx, and wacc metrics on test set
+# optional mlflow logging for experiment tracking
 
 import argparse
 import os
@@ -122,7 +123,63 @@ def evaluate(test_csv, model_name="base", max_samples=None):
     print("\ncalculating metrics...")
     metrics = calculate_metrics(references, hypotheses, durations, inference_times)
     
-    return metrics
+    return metrics, model_name
+
+
+def log_to_mlflow(metrics, model_name, mlflow_uri=None):
+    # log evaluation results to mlflow
+    import mlflow
+    
+    # set tracking uri if provided
+    if mlflow_uri:
+        mlflow.set_tracking_uri(mlflow_uri)
+    
+    # set experiment name
+    mlflow.set_experiment("asr-evaluation")
+    
+    with mlflow.start_run():
+        # log parameters
+        mlflow.log_param("model_name", model_name)
+        mlflow.log_param("samples_evaluated", metrics["samples_evaluated"])
+        
+        # log metrics
+        mlflow.log_metric("wer", metrics["wer"])
+        mlflow.log_metric("cer", metrics["cer"])
+        mlflow.log_metric("wacc", metrics["wacc"])
+        mlflow.log_metric("rtfx", metrics["rtfx"])
+        mlflow.log_metric("total_audio_seconds", metrics["total_audio_seconds"])
+        mlflow.log_metric("total_inference_seconds", metrics["total_inference_seconds"])
+        
+        # log model info as artifact
+        model_info = {
+            "model_name": model_name,
+            "model_type": "whisper",
+            "framework": "openai-whisper"
+        }
+        
+        # save model info to temp file and log
+        import json
+        import tempfile
+        
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(model_info, f, indent=2)
+            temp_path = f.name
+        
+        mlflow.log_artifact(temp_path, "model_info")
+        os.remove(temp_path)
+        
+        # register model if wacc is good (above 80%)
+        if metrics["wacc"] >= 80.0:
+            print(f"registering model with wacc {metrics['wacc']}%...")
+            mlflow.register_model(
+                f"runs:/{mlflow.active_run().info.run_id}/model_info",
+                "asr-whisper"
+            )
+        
+        run_id = mlflow.active_run().info.run_id
+        print(f"mlflow run logged: {run_id}")
+    
+    return run_id
 
 
 def main():
@@ -145,6 +202,17 @@ def main():
         default=None,
         help="max samples to evaluate (for quick testing)"
     )
+    parser.add_argument(
+        "--mlflow",
+        action="store_true",
+        help="enable mlflow logging"
+    )
+    parser.add_argument(
+        "--mlflow_uri",
+        type=str,
+        default="http://localhost:5000",
+        help="mlflow tracking server uri"
+    )
     
     args = parser.parse_args()
     
@@ -152,7 +220,7 @@ def main():
     print("asr model evaluation")
     print("=" * 50)
     
-    metrics = evaluate(args.test_csv, args.model, args.max_samples)
+    metrics, model_name = evaluate(args.test_csv, args.model, args.max_samples)
     
     if metrics:
         print("\n" + "=" * 50)
@@ -165,6 +233,13 @@ def main():
         print(f"samples evaluated: {metrics['samples_evaluated']}")
         print(f"total audio: {metrics['total_audio_seconds']}s")
         print(f"total inference: {metrics['total_inference_seconds']}s")
+        
+        # log to mlflow if enabled
+        if args.mlflow:
+            print("\n" + "=" * 50)
+            print("logging to mlflow...")
+            print("=" * 50)
+            log_to_mlflow(metrics, model_name, args.mlflow_uri)
     else:
         print("evaluation failed - no valid samples")
 

@@ -17,6 +17,7 @@ scikit-learn
 
 # evaluation
 jiwer
+mlflow
 
 # backend
 fastapi
@@ -26,3 +27,6 @@ python-multipart
 # frontend
 streamlit
 requests
+
+# experiment tracking
+mlflow
