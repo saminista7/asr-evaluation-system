@@ -2,7 +2,7 @@
 
 An end-to-end Automatic Speech Recognition system for transcribing Bangla and English audio with a web-based interface.
 
-![Bangla Transcription Example](images/3.png)
+![Bangla Transcription Example](images/1.png)
 
 ---
 
@@ -223,10 +223,7 @@ Check API health status.
 ## x. Screenshots of Streamlit UI
 
 ### English Transcription
-![English Transcription Example](images/1.png)
-
-### Another English Example
-![English Transcription Example 2](images/2.png)
+![English Transcription Example](images/2.png)
 
 ### Bangla Transcription
 ![Bangla Transcription Example](images/3.png)
