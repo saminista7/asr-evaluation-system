@@ -165,6 +165,8 @@ UI will be available at http://localhost:8501
 
 ## Docker & MLflow
 
+> **Note:** Docker containers were not executed locally due to virtualization being disabled on the development machine (Docker Desktop requires hardware virtualization support). The Dockerfiles and docker-compose configuration are provided and verified for correctness, and the setup is expected to run on any standard Docker-enabled environment.
+
 ### Running with Docker Compose
 
 Start all services (backend, frontend, mlflow):
@@ -183,6 +185,8 @@ docker-compose down
 ```
 
 ### MLflow Experiment Tracking
+
+> **Note:** MLflow is used for evaluation tracking and reproducibility of inference experiments, not for full model training.
 
 Run evaluation with MLflow logging enabled:
 ```bash
