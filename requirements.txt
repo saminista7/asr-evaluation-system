@@ -1,0 +1,28 @@
+# bilingual asr system dependencies
+
+# core ml
+torch
+torchaudio
+openai-whisper
+transformers
+
+# audio processing
+librosa
+soundfile
+numpy
+
+# data handling
+pandas
+scikit-learn
+
+# evaluation
+jiwer
+
+# backend
+fastapi
+uvicorn
+python-multipart
+
+# frontend
+streamlit
+requests
