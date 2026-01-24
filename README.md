@@ -6,11 +6,10 @@ The system uses **BanglaASR** (fine-tuned Whisper) for Bangla transcription and 
 
 ## Features
 
-- 🎤 Upload audio files (WAV, MP3, FLAC, OGG, M4A, WEBM)
-- 🌐 Automatic language detection with fallback mechanism
-- 📊 Real-time performance metrics display
-- ⚡ Low-latency inference (~500ms - 3000ms depending on audio length)
-- 🖥️ Clean web UI built with Streamlit
+- Upload audio files (WAV, MP3, FLAC, OGG, M4A, WEBM)
+- Automatic language detection with fallback mechanism
+- Low-latency inference (~500ms - 3000ms depending on audio length)
+- Clean web UI built with Streamlit
 
 ## Screenshots
 
