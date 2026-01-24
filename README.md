@@ -1,4 +1,4 @@
-# Bilingual Bangla-English ASR System
+# ASR System Assessment
 
 An end-to-end Automatic Speech Recognition system for transcribing Bangla and English audio with a web-based interface.
 
