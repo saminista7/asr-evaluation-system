@@ -57,7 +57,7 @@ python prepare_data.py
 
 ### Hybrid Model Approach
 
-We use a **hybrid approach** combining two pretrained models for optimal accuracy:
+I use a **hybrid approach** combining two pretrained models for optimal accuracy:
 
 | Language | Model | Parameters | WER |
 |----------|-------|------------|-----|
