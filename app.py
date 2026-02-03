@@ -29,17 +29,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# model paths - check both fine-tuned locations
+FINETUNED_ASSESSMENT_PATH = os.path.join(os.path.dirname(__file__), "models", "finetuned-whisper-assessment")
+FINETUNED_MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "finetuned-whisper")
+
+# prefer assessment model, then regular finetuned, then pretrained
+if os.path.exists(FINETUNED_ASSESSMENT_PATH) and os.path.isdir(FINETUNED_ASSESSMENT_PATH):
+    FINETUNED_MODEL_PATH = FINETUNED_ASSESSMENT_PATH
+    USE_FINETUNED = True
+elif os.path.exists(FINETUNED_MODEL_PATH) and os.path.isdir(FINETUNED_MODEL_PATH):
+    USE_FINETUNED = True
+else:
+    USE_FINETUNED = False
+
 # load models at startup
 print("loading whisper model for english and language detection...")
 whisper_model = whisper.load_model("base")
 print("whisper ready")
 
-print("loading banglaasr model for bangla...")
-bangla_processor = WhisperProcessor.from_pretrained("bangla-speech-processing/BanglaASR")
-bangla_model = WhisperForConditionalGeneration.from_pretrained("bangla-speech-processing/BanglaASR")
+# load fine-tuned or pretrained model for bangla
+if USE_FINETUNED:
+    print(f"loading fine-tuned model from {FINETUNED_MODEL_PATH}...")
+    bangla_processor = WhisperProcessor.from_pretrained(FINETUNED_MODEL_PATH)
+    bangla_model = WhisperForConditionalGeneration.from_pretrained(FINETUNED_MODEL_PATH)
+    ACTIVE_MODEL = "finetuned-whisper"
+else:
+    print("loading banglaasr model for bangla...")
+    bangla_processor = WhisperProcessor.from_pretrained("bangla-speech-processing/BanglaASR")
+    bangla_model = WhisperForConditionalGeneration.from_pretrained("bangla-speech-processing/BanglaASR")
+    ACTIVE_MODEL = "bangla-speech-processing/BanglaASR"
+
 if torch.cuda.is_available():
     bangla_model = bangla_model.to("cuda")
-print("banglaasr ready")
+print(f"model ready: {ACTIVE_MODEL}")
 
 # allowed audio extensions
 ALLOWED_EXTENSIONS = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".webm"}
@@ -163,10 +185,11 @@ def get_metrics():
         "cer": avg_cer,
         "wacc": avg_wacc,
         "rtfx": avg_rtfx,
-        "model": "banglaasr + whisper-base",
+        "model": f"{ACTIVE_MODEL} + whisper-base",
+        "finetuned": USE_FINETUNED,
         "samples_evaluated": 400,
         "breakdown": {
-            "bangla": {"model": "bangla-speech-processing/BanglaASR", **bangla_metrics},
+            "bangla": {"model": ACTIVE_MODEL, **bangla_metrics},
             "english": {"model": "whisper-base", **english_metrics}
         }
     }

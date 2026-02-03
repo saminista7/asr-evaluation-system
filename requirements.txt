@@ -19,6 +19,12 @@ scikit-learn
 jiwer
 mlflow
 
+# training
+datasets
+accelerate
+evaluate
+tensorboard
+
 # backend
 fastapi
 uvicorn
