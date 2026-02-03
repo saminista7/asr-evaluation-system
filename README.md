@@ -57,7 +57,7 @@ python prepare_data.py
 
 ### Hybrid Model Approach
 
-We use a **hybrid approach** combining two pretrained models for optimal accuracy:
+I use a **hybrid approach** combining two pretrained models for optimal accuracy:
 
 | Language | Model | Parameters | WER |
 |----------|-------|------------|-----|
@@ -378,8 +378,7 @@ Check API health status.
 - [ ] Support for additional South Asian languages
 - [ ] Batch processing for multiple files
 - [ ] Automatic punctuation and formatting
-- [x] ~~Fine-tuning on domain-specific data~~ (IMPLEMENTED)
-- [ ] Mobile-responsive UI
+
 
 ---
 
