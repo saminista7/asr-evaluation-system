@@ -111,10 +111,10 @@ To demonstrate the complete pipeline within a reasonable timeframe, the followin
 
 #### What This Demonstrates
 
-- ✅ Multilingual/domain mixing (English + Bangla)
-- ✅ Loss convergence and stable optimization
-- ✅ Correct evaluation wiring
-- ✅ TensorBoard logging and checkpoint saving
+- Multilingual/domain mixing (English + Bangla)
+- Loss convergence and stable optimization
+- Correct evaluation wiring
+- TensorBoard logging and checkpoint saving
 
 #### Training Results
 
@@ -180,8 +180,8 @@ python evaluate.py --test_csv data/processed/test.csv --max_samples 100
 
 | Model | Link | Auto-Download |
 |-------|------|---------------|
-| **BanglaASR** | https://huggingface.co/bangla-speech-processing/BanglaASR | ✅ Yes |
-| **Whisper Base** | https://github.com/openai/whisper | ✅ Yes |
+| **BanglaASR** | https://huggingface.co/bangla-speech-processing/BanglaASR | Yes |
+| **Whisper Base** | https://github.com/openai/whisper | Yes |
 
 Both models are automatically downloaded on first run (~300MB total).
 
